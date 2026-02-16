@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>onWINS tem</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+--bg:#0f0f0f;
+--text:#fff;
+--card:#1c1c1c;
+--btn:#1c1c1c;
+--accent:#ff0050;
+}
+body{
+margin:0;
+font-family:Arial;
+background:var(--bg);
+color:var(--text);
+transition:.3s;
+}
+.center-screen{
+min-height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+}
+.theme{position:fixed;top:15px;left:15px;}
+.buy{position:fixed;top:15px;right:15px;background:#25D366;color:black;font-weight:bold;}
+.logout{position:fixed;bottom:15px;right:15px;}
+
+.menu,.section{
+min-height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+}
+.section{display:none;padding:20px;}
+
+.logo{
+font-size:50px;
+margin-bottom:40px;
+background:linear-gradient(90deg,#ff0050,#00f2ea);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+
+.btn{
+padding:8px 16px;
+margin:6px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+background:var(--btn);
+color:var(--text);
+min-width:220px;
+}
+.btn:hover{background:var(--accent);}
+
+.delete-btn{
+background:#8b0000;
+min-width:auto;
+padding:5px 10px;
+}
+
+.card{
+background:var(--card);
+padding:10px;
+border-radius:6px;
+margin:6px;
+white-space:pre-line;
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:10px;
+max-width:700px;
+}
+
+input,textarea,select{
+padding:8px;
+margin:6px;
+border-radius:5px;
+border:none;
+width:300px;
+}
+
+.counter{font-size:13px;opacity:.7;}
+canvas{max-width:700px;margin-top:20px;}
+</style>
+</head>
+<body>
+
+<div id="authScreen" class="center-screen">
+<h2>Вход / Регистрация</h2>
+<input id="authLogin" placeholder="Логин">
+<input id="authPass" type="password" placeholder="Пароль">
+<button class="btn" onclick="register()">Регистрация</button>
+<button class="btn" onclick="login()">Войти</button>
+</div>
+
+<div id="mainSite" style="display:none;">
+
+<button class="btn theme" onclick="toggleTheme()">Сменить тему</button>
+<button class="btn buy" onclick="openProfile()">FunPay</button>
+<button class="btn logout" onclick="logout()">Выйти</button>
+
+<div class="menu" id="menu">
+<div class="logo">onWINS tem</div>
+<button class="btn" onclick="openSection('nick')">Генерация ников</button>
+<button class="btn" onclick="openSection('translate')">Переводчик</button>
+<button class="btn" onclick="openSection('sales')">Учёт продаж</button>
+<button class="btn" onclick="openSection('stats')">Статистика</button>
+</div>
+
+<div class="section" id="section">
+<button class="btn" onclick="back()">Назад</button>
+<h2 id="title"></h2>
+<div id="content"></div>
+</div>
+
+</div>
+
+<script>
+let sales=JSON.parse(localStorage.getItem("sales"))||[];
+let translations=JSON.parse(localStorage.getItem("translations"))||[];
+let dark=true;
+let chart;
+
+/* ===== ТЕМА ===== */
+if(localStorage.getItem("theme")==="light"){applyLight();dark=false;}
+
+function toggleTheme(){
+if(dark){applyLight();localStorage.setItem("theme","light");}
+else{applyDark();localStorage.setItem("theme","dark");}
+dark=!dark;
+}
+function applyLight(){
+document.documentElement.style.setProperty('--bg','#f2f2f2');
+document.documentElement.style.setProperty('--text','#111');
+document.documentElement.style.setProperty('--card','#ddd');
+document.documentElement.style.setProperty('--btn','#ccc');
+}
+function applyDark(){
+document.documentElement.style.setProperty('--bg','#0f0f0f');
+document.documentElement.style.setProperty('--text','#fff');
+document.documentElement.style.setProperty('--card','#1c1c1c');
+document.documentElement.style.setProperty('--btn','#1c1c1c');
+}
+
+/* ===== AUTH ===== */
+function register(){
+let login=document.getElementById("authLogin").value;
+let pass=document.getElementById("authPass").value;
+if(!login||!pass)return alert("Введите данные");
+localStorage.setItem("user",JSON.stringify({login,pass}));
+alert("Зарегистрирован");
+}
+function login(){
+let login=document.getElementById("authLogin").value;
+let pass=document.getElementById("authPass").value;
+let user=JSON.parse(localStorage.getItem("user"));
+if(user && user.login===login && user.pass===pass){
+localStorage.setItem("logged","true");
+showSite();
+}else alert("Ошибка входа");
+}
+function logout(){localStorage.removeItem("logged");location.reload();}
+function showSite(){
+document.getElementById("authScreen").style.display="none";
+document.getElementById("mainSite").style.display="block";
+}
+if(localStorage.getItem("logged")==="true"){showSite();}
+
+function openProfile(){window.open("https://funpay.com/users/15145432/","_blank");}
+
+/* ===== НАВИГАЦИЯ ===== */
+function openSection(type){
+document.getElementById("menu").style.display="none";
+document.getElementById("section").style.display="flex";
+let content=document.getElementById("content");
+content.innerHTML="";
+
+if(type==="nick"){
+document.getElementById("title").innerText="Генерация ников";
+content.innerHTML=`
+<input id="nickCount" type="number" value="20" max="1000">
+<button class="btn" onclick="generateNick()">Сгенерировать</button>
+<div id="results"></div>`;
+}
+
+if(type==="translate"){
+document.getElementById("title").innerText="Переводчик";
+content.innerHTML=`
+<select id="langDir">
+<option value="ru-en">Русский → English</option>
+<option value="en-ru">English → Русский</option>
+</select>
+<textarea id="translateInput" maxlength="200" oninput="updateCounter()"></textarea>
+<div class="counter" id="charCounter">0 / 200</div>
+<button class="btn" onclick="translateText()">Перевести</button>
+<h3>История:</h3>
+<div id="results"></div>`;
+showHistory();
+}
+
+if(type==="sales"){
+document.getElementById("title").innerText="Учёт продаж";
+content.innerHTML=`
+<input id="saleName" placeholder="Название">
+<input id="salePrice" type="number" placeholder="Цена">
+<button class="btn" onclick="addSale()">Добавить</button>
+<div id="results"></div>`;
+renderSales();
+}
+
+if(type==="stats"){
+document.getElementById("title").innerText="Статистика";
+content.innerHTML=`
+<div id="statsInfo"></div>
+<div id="topProducts"></div>
+<canvas id="chart"></canvas>`;
+renderStats();
+}
+}
+
+function back(){
+document.getElementById("section").style.display="none";
+document.getElementById("menu").style.display="flex";
+}
+
+/* ===== НИКИ ===== */
+function randomString(len){
+const chars="abcdefghijkmnpqrstuvwxyz23456789";
+let r="";
+for(let i=0;i<len;i++){r+=chars[Math.floor(Math.random()*chars.length)];}
+return r;
+}
+function generateNick(){
+let count=parseInt(document.getElementById("nickCount").value);
+if(count>1000)return alert("Максимум 1000");
+let container=document.getElementById("results");
+container.innerHTML="";
+for(let i=0;i<count;i++){
+addCard(container,"@"+randomString(6));
+}
+}
+
+/* ===== ПЕРЕВОДЧИК ===== */
+function updateCounter(){
+let t=document.getElementById("translateInput").value;
+document.getElementById("charCounter").innerText=t.length+" / 200";
+}
+async function translateText(){
+let text=document.getElementById("translateInput").value;
+if(!text)return;
+let dir=document.getElementById("langDir").value;
+let from=dir==="ru-en"?"ru":"en";
+let to=dir==="ru-en"?"en":"ru";
+let response=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair="+from+"|"+to);
+let data=await response.json();
+let result=data.responseData.translatedText;
+translations.unshift(result);
+localStorage.setItem("translations",JSON.stringify(translations));
+showHistory();
+}
+function showHistory(){
+let container=document.getElementById("results");
+if(!container)return;
+container.innerHTML="";
+translations.slice(0,10).forEach(t=>addCard(container,t));
+}
+
+/* ===== ПРОДАЖИ ===== */
+function addSale(){
+let name=document.getElementById("saleName").value;
+let price=parseFloat(document.getElementById("salePrice").value);
+if(!name||!price)return alert("Введите данные");
+
+sales.push({id:Date.now(),name,price,date:new Date().toLocaleDateString()});
+localStorage.setItem("sales",JSON.stringify(sales));
+renderSales();
+}
+function deleteSale(id){
+sales=sales.filter(s=>s.id!==id);
+localStorage.setItem("sales",JSON.stringify(sales));
+renderSales();
+}
+function renderSales(){
+let container=document.getElementById("results");
+container.innerHTML="";
+sales.forEach(s=>{
+let div=document.createElement("div");
+div.className="card";
+div.innerHTML=`
+<span>${s.date} | ${s.name} | ${s.price} ₽</span>
+<button class="btn delete-btn" onclick="deleteSale(${s.id})">Удалить</button>`;
+container.appendChild(div);
+});
+}
+
+/* ===== СТАТИСТИКА ===== */
+function renderStats(){
+let total=sales.reduce((sum,s)=>sum+s.price,0);
+let avg=sales.length?(total/sales.length).toFixed(2):0;
+let today=new Date().toLocaleDateString();
+let todayCount=sales.filter(s=>s.date===today).length;
+
+document.getElementById("statsInfo").innerHTML=
+`Всего продаж: ${sales.length}<br>
+Общая сумма: ${total} ₽<br>
+Средний чек: ${avg} ₽<br>
+Продаж сегодня: ${todayCount}`;
+
+let countProducts={};
+sales.forEach(s=>{
+countProducts[s.name]=(countProducts[s.name]||0)+1;
+});
+let top=Object.entries(countProducts)
+.sort((a,b)=>b[1]-a[1])
+.slice(0,3);
+
+let topDiv=document.getElementById("topProducts");
+topDiv.innerHTML="<h3>Топ 3 товара:</h3>";
+top.forEach(t=>topDiv.innerHTML+=`${t[0]} — ${t[1]} продаж<br>`);
+
+let grouped={};
+sales.forEach(s=>{
+grouped[s.date]=(grouped[s.date]||0)+s.price;
+});
+let labels=Object.keys(grouped);
+let data=Object.values(grouped);
+
+if(chart)chart.destroy();
+chart=new Chart(document.getElementById("chart"),{
+type:"line",
+data:{labels:labels,datasets:[{label:"Продажи по дням",data:data}]}
+});
+}
+
+function addCard(container,text){
+let div=document.createElement("div");
+div.className="card";
+div.innerText=text;
+container.appendChild(div);
+}
+</script>
+
+</body>
+</html>
